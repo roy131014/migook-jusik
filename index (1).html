@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STOCKTERM — Real-Time US Stock Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="scanlines"></div>
+  <div class="noise"></div>
+
+  <header class="header">
+    <div class="header-left">
+      <span class="logo">STOCKTERM</span>
+      <span class="tagline">// US EQUITY MONITOR v2.4</span>
+    </div>
+    <div class="header-right">
+      <span class="clock" id="clock">--:--:--</span>
+      <span class="market-status" id="marketStatus">● MARKET</span>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Search Bar -->
+    <section class="search-section">
+      <div class="search-wrapper">
+        <span class="search-prefix">$&gt;</span>
+        <input
+          type="text"
+          id="tickerInput"
+          class="search-input"
+          placeholder="TICKER 입력 (예: AAPL, TSLA, MSFT)"
+          maxlength="10"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button class="search-btn" id="searchBtn">QUERY</button>
+      </div>
+      <div class="quick-tickers">
+        <span class="quick-label">QUICK:</span>
+        <button class="quick-btn" data-ticker="AAPL">AAPL</button>
+        <button class="quick-btn" data-ticker="TSLA">TSLA</button>
+        <button class="quick-btn" data-ticker="MSFT">MSFT</button>
+        <button class="quick-btn" data-ticker="NVDA">NVDA</button>
+        <button class="quick-btn" data-ticker="AMZN">AMZN</button>
+        <button class="quick-btn" data-ticker="GOOGL">GOOGL</button>
+      </div>
+    </section>
+
+    <!-- Error / Loading State -->
+    <div class="status-bar" id="statusBar" style="display:none;">
+      <span id="statusMsg"></span>
+    </div>
+
+    <!-- Main Data Panel -->
+    <section class="data-panel" id="dataPanel" style="display:none;">
+      <div class="panel-grid">
+
+        <!-- Left: Stock Info -->
+        <div class="stock-info-card card">
+          <div class="card-header">
+            <span class="card-label">// STOCK INFO</span>
+          </div>
+          <div class="ticker-display">
+            <span id="tickerSymbol">----</span>
+            <span class="ticker-exchange" id="tickerExchange">NYSE</span>
+          </div>
+          <div class="company-name" id="companyName">Loading...</div>
+
+          <div class="price-block">
+            <div class="current-price" id="currentPrice">$---.--</div>
+            <div class="price-change" id="priceChange">
+              <span id="changeAmt">+0.00</span>
+              <span id="changePct">(+0.00%)</span>
+            </div>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">OPEN</span>
+              <span class="meta-value" id="openPrice">---</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">PREV CLOSE</span>
+              <span class="meta-value" id="prevClose">---</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">DAY HIGH</span>
+              <span class="meta-value" id="dayHigh">---</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">DAY LOW</span>
+              <span class="meta-value" id="dayLow">---</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">VOLUME</span>
+              <span class="meta-value" id="volume">---</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">52W HIGH</span>
+              <span class="meta-value" id="weekHigh">---</span>
+            </div>
+          </div>
+
+          <div class="api-note">
+            ⚠ Alpha Vantage 무료 키 필요 — <code>script.js</code> 상단에 키 입력
+          </div>
+        </div>
+
+        <!-- Right: Chart -->
+        <div class="chart-card card">
+          <div class="card-header">
+            <span class="card-label">// INTRADAY CHART (5MIN)</span>
+            <div class="chart-controls">
+              <button class="chart-btn active" data-interval="5min">5M</button>
+              <button class="chart-btn" data-interval="15min">15M</button>
+              <button class="chart-btn" data-interval="60min">1H</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="priceChart"></canvas>
+          </div>
+          <div class="chart-footer">
+            <span id="chartDataPoints">0 DATAPOINTS</span>
+            <span id="chartRange">RANGE: ---</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom: Mini Stats Bar -->
+      <div class="stats-bar card">
+        <div class="stat-item">
+          <span class="stat-label">DAY RANGE</span>
+          <span class="stat-value" id="dayRange">--- — ---</span>
+        </div>
+        <div class="stat-divider">|</div>
+        <div class="stat-item">
+          <span class="stat-label">TREND</span>
+          <span class="stat-value" id="trendIndicator">---</span>
+        </div>
+        <div class="stat-divider">|</div>
+        <div class="stat-item">
+          <span class="stat-label">MOMENTUM</span>
+          <div class="momentum-bar">
+            <div class="momentum-fill" id="momentumFill"></div>
+          </div>
+        </div>
+        <div class="stat-divider">|</div>
+        <div class="stat-item">
+          <span class="stat-label">LAST UPDATE</span>
+          <span class="stat-value" id="lastUpdate">---</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Welcome Screen -->
+    <section class="welcome-screen" id="welcomeScreen">
+      <div class="terminal-art">
+        <pre id="asciiArt">
+  ███████╗████████╗ ██████╗  ██████╗██╗  ██╗
+  ██╔════╝╚══██╔══╝██╔═══██╗██╔════╝██║ ██╔╝
+  ███████╗   ██║   ██║   ██║██║     █████╔╝
+  ╚════██║   ██║   ██║   ██║██║     ██╔═██╗
+  ███████║   ██║   ╚██████╔╝╚██████╗██║  ██╗
+  ╚══════╝   ╚═╝    ╚═════╝  ╚═════╝╚═╝  ╚═╝
+        </pre>
+        <div class="welcome-text">
+          <span class="blink-cursor">_</span>
+          <span id="typewriterText"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>DATA: ALPHA VANTAGE API</span>
+    <span class="footer-sep">///</span>
+    <span>US EQUITIES ONLY</span>
+    <span class="footer-sep">///</span>
+    <span>FREE TIER: 25 REQ/DAY</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
